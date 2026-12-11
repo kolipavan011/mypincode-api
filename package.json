@@ -1,17 +1,26 @@
 {
   "name": "mypincode-api",
   "version": "1.0.0",
-  "description": "JavaScript SDK for the MyPincode API",
-  "homepage": "https://mypincode.live",
+  "description": "Zero-dependency JavaScript/TypeScript SDK for the MyPincode REST API v1",
+  "homepage": "https://mypincode.live/api-documentation",
   "author": "Pavan Koli <kolipavan011@gmail.com>",
   "type": "module",
   "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "src",
+    "readme.md",
+    "LICENSE.txt"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kolipavan011/mypincode-api.git"
-  },
-  "exports": {
-    ".": "./src/index.js"
   },
   "engines": {
     "node": ">=18"
@@ -24,7 +33,8 @@
     "pincode",
     "pin-code",
     "postal-code",
-    "postal",
+    "india-post",
+    "geolocation",
     "api",
     "sdk"
   ],

@@ -1,246 +1,139 @@
 # mypincode-api
 
-JavaScript client for the **MyPincode API**.
+Zero-dependency JavaScript & TypeScript SDK for the **MyPincode Public REST API v1** (`https://mypincode.live/api/v1`).
 
-`mypincode-api` provides a simple way to access Indian PIN code information from Node.js and modern JavaScript applications.
+Look up Indian postal PIN codes and detect the nearest matching Indian PIN code and post office from GPS coordinates.
 
 ## Features
 
-- Simple API
-- No API key required
-- No authentication required
-- Native `fetch()` support
-- No runtime dependencies
-- Request timeout handling
-- API error handling
+- Public API — no API key or authentication required
+- Supports both `GET /api/v1/pincode/{pincode}` and `GET /api/v1/detect`
+- Zero runtime dependencies (uses native `fetch` in Node.js >= 18 and modern browsers)
+- Full TypeScript type declarations included
+- Built-in input validation, request timeout handling, and structured `MyPincodeError` with rate-limit metadata (`retryAfter`, `rateLimitRemaining`)
 
 ## Installation
-
-Install the package using npm:
 
 ```bash
 npm install mypincode-api
 ```
 
-## Basic Usage
+## Quick Start
 
 ```js
 import MyPincode from "mypincode-api";
 
 const api = new MyPincode();
 
-const result = await api.get("422001");
+// Look up a 6-digit Indian PIN code
+const pincodeResult = await api.get("400001");
+console.log(pincodeResult.data);
 
-console.log(result);
+// Detect nearest PIN code from GPS coordinates
+const detected = await api.detect(19.076, 72.8777);
+console.log(detected.data);
 ```
 
-## Get PIN Code Information
+## API Methods
 
-Use the `get()` method to retrieve information about a PIN code.
+### `api.get(pincode)`
+
+Retrieve all post offices associated with a 6-digit Indian PIN code (`GET /api/v1/pincode/{pincode}`).
 
 ```js
-const result = await api.get("422001");
-
-console.log(result);
+const result = await api.get("400001");
 ```
 
-Example response:
+Example response (`200 OK`):
 
 ```json
-[
-    {
-        "pincode": 422001,
-        "area": "Nashik main road ",
-        "state": "Maharashtra",
-        "district": "Nashik",
-        "region": "Navi mumbai",
-        "circle": "Maharashtra"
-    },
-    {
-        "pincode": 422001,
-        "area": "Nashik ",
-        "state": "Maharashtra",
-        "district": "Nashik",
-        "region": "Navi mumbai",
-        "circle": "Maharashtra"
-    }
-]
-```
-
-You can access the returned information like this:
-
-```js
-const result = await api.get("422001");
-
-for (const i in result) {
-    console.log("PIN Code:", pincode[i].pincode);
-    console.log("State:", pincode[i].state);
-    console.log("District:", pincode[i].district);
+{
+  "success": true,
+  "message": "PIN code information retrieved successfully",
+  "data": {
+    "pincode": "400001",
+    "state": "MAHARASHTRA",
+    "district": "MUMBAI",
+    "offices_count": 1,
+    "offices": [
+      {
+        "area": "Mumbai G.P.O.",
+        "office_type": "HO",
+        "has_delivery": "Delivery"
+      }
+    ]
+  }
 }
 ```
 
-## Complete Example
+### `api.detect(lat, lng)` / `api.detect({ lat, lng })`
+
+Detect the nearest matching Indian PIN code and post office from GPS coordinates (`GET /api/v1/detect?lat=...&lng=...`).
 
 ```js
-import MyPincode from "mypincode-api";
-
-const api = new MyPincode();
-
-async function main() {
-    try {
-        const result = await api.get("422001");
-
-        for (const i in result) {
-            console.log("PIN Code:", pincode[i].pincode);
-            console.log("State:", pincode[i].state);
-            console.log("District:", pincode[i].district);
-        }
-    } catch (error) {
-        console.error("Error:", error.message);
-    }
-}
-
-main();
+const result = await api.detect(19.076, 72.8777);
+// or
+const resultFromObj = await api.detect({ lat: 19.076, lng: 72.8777 });
 ```
 
-## Handling Errors
-
-The package provides a `MyPincodeError` class for API errors.
+## Configuration
 
 ```js
-import MyPincode, {
-    MyPincodeError
-} from "mypincode-api";
+const api = new MyPincode({
+  baseUrl: "https://mypincode.live/api/v1", // Default base URL
+  timeout: 10000,                           // Request timeout in ms (default: 10000)
+  fetch: customFetch,                       // Optional custom fetch implementation
+  headers: {}                               // Optional default headers
+});
+```
+
+## Error Handling & Rate Limiting
+
+The MyPincode Public REST API is rate-limited to **60 requests / minute** per IP.
+
+All validation, network, timeout, and HTTP errors throw `MyPincodeError`:
+
+```js
+import MyPincode, { MyPincodeError } from "mypincode-api";
 
 const api = new MyPincode();
 
 try {
-    const result = await api.get("425003");
-
-    console.log(result);
+  const result = await api.get("400001");
+  console.log(result.data);
 } catch (error) {
-    if (error instanceof MyPincodeError) {
-        console.error("API Error:", error.message);
-        console.error("Status:", error.status);
-    } else {
-        console.error("Unexpected Error:", error.message);
-    }
-}
-```
+  if (error instanceof MyPincodeError) {
+    console.error("Status:", error.status);   // e.g. 404, 422, 429, or null
+    console.error("Message:", error.message);
 
-## Invalid PIN Code
-
-If an invalid or unavailable PIN code is requested, the API may return an error.
-
-```js
-try {
-    const result = await api.get("000000");
-
-    console.log(result);
-} catch (error) {
-    console.error(error.message);
-}
-```
-
-## Request Timeout
-
-The default request timeout is **10 seconds**.
-
-You can customize the timeout:
-
-```js
-const api = new MyPincode({
-    timeout: 5000
-});
-```
-
-The value is specified in milliseconds.
-
-```text
-5000  = 5 seconds
-10000 = 10 seconds
-30000 = 30 seconds
-```
-
-## Custom API URL
-
-The package uses the MyPincode API by default.
-
-You can provide a custom API URL if required:
-
-```js
-const api = new MyPincode({
-    baseUrl: "https://mypincode.live/api/pincode/{pincode}"
-});
-```
-
-This can be useful for development, testing, or self-hosted API environments.
-
-## Rate Limit
-
-The MyPincode API currently allows up to **1,000 requests per day**.
-
-```text
-Daily limit: 1,000 requests
-```
-
-If your application exceeds the daily limit, the API will return an appropriate rate-limit response.
-
-You can handle this using the HTTP status code:
-
-```js
-try {
-    const result = await api.get("425003");
-
-    console.log(result);
-} catch (error) {
     if (error.status === 429) {
-        console.error("Daily API request limit exceeded.");
-    } else {
-        console.error(error.message);
+      console.error("Retry-After (s):", error.retryAfter);
+      console.error("Remaining:", error.rateLimitRemaining);
     }
+  } else {
+    throw error;
+  }
 }
 ```
 
-Avoid repeatedly retrying requests after receiving a rate-limit response.
+### HTTP Status Codes
 
-## API Response
+| Status | Meaning |
+| --- | --- |
+| `200` | Request succeeded and JSON payload returned |
+| `404` | Requested PIN code or location did not match any record |
+| `422` | Invalid PIN code format, missing query parameters, or out-of-bounds coordinates |
+| `429` | Rate limit exceeded (60 requests/minute per IP) — inspect `error.retryAfter` and `error.rateLimitRemaining` |
 
-A successful request returns information about the requested PIN code.
+## Attribution
 
-Example:
+If you use this package or data from the MyPincode API in your application, please give a reference back to [MyPincode](https://mypincode.live).
 
-```json
-[
-    {
-        "pincode": 422001,
-        "area": "Nashik main road ",
-        "state": "Maharashtra",
-        "district": "Nashik",
-        "region": "Navi mumbai",
-        "circle": "Maharashtra"
-    },
-    {
-        "pincode": 422001,
-        "area": "Nashik ",
-        "state": "Maharashtra",
-        "district": "Nashik",
-        "region": "Navi mumbai",
-        "circle": "Maharashtra"
-    }
-]
-```
+## Links
 
-The exact fields available in `data` depend on the information provided by the MyPincode API.
+- [MyPincode Website](https://mypincode.live)
+- [MyPincode API Documentation](https://mypincode.live/api-documentation)
 
 ## License
 
 MIT
-
-## Links
-
-[Api Documetation](https://mypincode.live/api-documentation)
-
-## Support
-
-If you have questions or encounter an issue while using `mypincode-api`, contact the MyPincode support team.
