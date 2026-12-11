@@ -4,6 +4,10 @@ Zero-dependency JavaScript & TypeScript SDK for the **MyPincode Public REST API 
 
 Look up Indian postal PIN codes and detect the nearest matching Indian PIN code and post office from GPS coordinates.
 
+## Attribution
+
+If you use this package or data from the MyPincode API in your application, please give a reference back to [MyPincode](https://mypincode.live).
+
 ## Features
 
 - Public API — no API key or authentication required
@@ -124,10 +128,6 @@ try {
 | `404` | Requested PIN code or location did not match any record |
 | `422` | Invalid PIN code format, missing query parameters, or out-of-bounds coordinates |
 | `429` | Rate limit exceeded (60 requests/minute per IP) — inspect `error.retryAfter` and `error.rateLimitRemaining` |
-
-## Attribution
-
-If you use this package or data from the MyPincode API in your application, please give a reference back to [MyPincode](https://mypincode.live).
 
 ## Links
 
